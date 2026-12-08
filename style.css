@@ -50,8 +50,9 @@
     0 8px 24px -4px rgba(15, 23, 42, 0.16),
     0 2px 6px rgba(15, 23, 42, 0.08);
 
-  --sidebar-width: 248px;
-  --topbar-height: 60px;
+  --sidebar-width: 260px;
+  --sidebar-collapsed-width: 68px;
+  --topbar-height: 64px;
   --theme-transition: 200ms ease;
   --transition: 180ms cubic-bezier(0.2, 0, 0, 1);
 
@@ -180,7 +181,7 @@
 
 html,
 body {
-  min-height: 100%;
+  min-height: 100vh;
 }
 
 body {
@@ -191,6 +192,7 @@ body {
   background: var(--bg);
   display: flex;
   flex-direction: column;
+  overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   transition: background-color var(--theme-transition), color var(--theme-transition);
@@ -220,6 +222,10 @@ button {
   cursor: pointer;
   background: none;
   border: none;
+}
+
+body.is-drawer-locked {
+  overflow: hidden;
 }
 
 button:focus-visible,
@@ -319,13 +325,13 @@ kbd {
 
 .icon-btn {
   position: relative;
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   display: grid;
   place-items: center;
   border-radius: 999px;
   color: var(--text-muted);
-  font-size: 15px;
+  font-size: 16px;
   transition: background-color var(--theme-transition), color var(--theme-transition), transform 140ms ease;
 }
 
@@ -383,25 +389,51 @@ kbd {
   box-shadow: 0 1px 3px rgba(26, 115, 232, 0.25);
 }
 
+/* Floating action button — mobile only */
+.mobile-fab {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #ffffff;
+  box-shadow: var(--shadow-lg);
+  display: none;
+  place-items: center;
+  font-size: 20px;
+  z-index: 50;
+  transition: transform 140ms ease, background-color var(--theme-transition);
+}
+
+.mobile-fab:active {
+  transform: scale(0.92);
+}
+
+:root[data-theme="dark"] .mobile-fab {
+  color: #0b1629;
+}
+
 /* ==========================================================================
    Centered App Shell & Layout
    ========================================================================== */
 .app-shell {
   flex: 1;
   width: 100%;
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 20px clamp(14px, 3vw, 28px) 44px;
+  min-height: 0;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .layout {
   flex: 1;
   display: flex;
-  align-items: flex-start;
-  gap: 24px;
+  align-items: stretch;
+  gap: 0;
   min-height: 0;
+  position: relative;
 }
 
 /* ==========================================================================
@@ -410,11 +442,48 @@ kbd {
 .sidebar {
   width: var(--sidebar-width);
   flex-shrink: 0;
-  position: sticky;
-  top: calc(var(--topbar-height) + 20px);
+  height: 100%;
   display: flex;
   flex-direction: column;
   gap: 16px;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+  overflow-y: auto;
+  transition:
+    width var(--transition),
+    background-color var(--theme-transition),
+    border-color var(--theme-transition);
+  z-index: 20;
+}
+
+.sidebar-mobile-header {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.sidebar-mobile-header .brand {
+  gap: 10px;
+}
+
+.sidebar-mobile-header .brand-mark {
+  width: 30px;
+  height: 30px;
+}
+
+.sidebar-mobile-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.sidebar-mobile-close {
+  color: var(--text-muted);
+  font-size: 16px;
 }
 
 .search-wrapper {
@@ -578,6 +647,9 @@ kbd {
 .main {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .workspace-card {
@@ -2393,133 +2465,220 @@ dialog:modal {
 }
 
 /* ==========================================================================
-   Responsive Breakpoints
+   Desktop: Collapsible Sidebar (>= 768px)
    ========================================================================== */
-@media (max-width: 860px) {
-  :root {
-    --sidebar-width: 68px;
+@media (min-width: 768px) {
+  .sidebar.is-collapsed {
+    width: var(--sidebar-collapsed-width);
   }
 
-  .app-shell {
-    padding: 14px 14px 36px;
+  .sidebar.is-collapsed .search-wrapper {
+    display: none;
   }
 
-  .layout {
-    gap: 14px;
+  .sidebar.is-collapsed .nav-section-label,
+  .sidebar.is-collapsed .nav-left span,
+  .sidebar.is-collapsed .task-count,
+  .sidebar.is-collapsed .sidebar-footer {
+    display: none;
   }
 
-  .search-wrapper,
-  .nav-section-label,
-  .sidebar-footer p,
-  .nav-left span,
-  .task-count,
-  .github-btn span,
-  .kbd-hint,
+  .sidebar.is-collapsed .nav-item {
+    justify-content: center;
+    padding: 12px 0;
+  }
+
+  .sidebar.is-collapsed .nav-left {
+    justify-content: center;
+    gap: 0;
+  }
+
+  .sidebar.is-collapsed .nav-left i {
+    width: 20px;
+  }
+
+  .workspace-card {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 24px 32px;
+  }
+}
+
+/* ==========================================================================
+   Mobile-First Responsive Optimization (< 768px)
+   ========================================================================== */
+@media (max-width: 767px) {
+  .topbar {
+    padding: 0 14px;
+  }
+
   .brand-subtitle {
     display: none;
   }
 
-  .nav-item {
-    justify-content: center;
-    padding: 11px 0;
-  }
-
-  .nav-left {
-    justify-content: center;
-  }
-
-  .sidebar-footer {
-    align-items: center;
-  }
-
-  .workspace-card {
-    padding: 18px 16px 22px;
-  }
-
-  .input-row-4 {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
-@media (max-width: 640px) {
-  .layout {
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .sidebar {
-    width: 100%;
-    position: static;
-    gap: 10px;
-  }
-
-  .search-wrapper {
-    display: block;
-  }
-
-  .nav {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-
-  .nav-item {
-    flex: 1 1 calc(25% - 6px);
-    min-width: 96px;
-    justify-content: center;
-    gap: 6px;
-    padding: 8px 10px;
-    font-size: 12.5px;
-  }
-
-  .nav-left {
-    gap: 6px;
-  }
-
-  .nav-left span {
-    display: inline;
-  }
-
-  .task-count {
-    display: inline-block;
-  }
-
-  .sidebar-footer {
-    display: none;
-  }
-
-  .btn-topbar-add span {
-    display: none;
-  }
-
   .btn-topbar-add {
-    width: 38px;
-    padding: 0 !important;
-    margin-left: 2px;
-  }
-
-  .header-progress-meta {
     display: none;
   }
 
+  /* Off-canvas left navigation drawer */
+  .sidebar {
+    position: fixed;
+    inset: var(--topbar-height) auto 0 0;
+    width: min(280px, 80vw);
+    height: calc(100dvh - var(--topbar-height));
+    border-right: 1px solid var(--border);
+    background: var(--surface);
+    overflow-y: auto;
+    transform: translateX(-100%);
+    transition: transform var(--transition), background-color var(--theme-transition);
+    z-index: 40;
+    box-shadow: var(--shadow-lg);
+  }
+
+  .sidebar.is-open {
+    transform: translateX(0);
+  }
+
+  .sidebar-mobile-header {
+    display: flex;
+  }
+
+  .sidebar-footer {
+    display: block;
+    padding: 14px 16px;
+  }
+
+  .sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    background: var(--backdrop-bg);
+    backdrop-filter: blur(4px);
+    z-index: 35;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--transition), backdrop-filter var(--transition);
+  }
+
+  .sidebar-backdrop.is-open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* Mobile FAB */
+  .mobile-fab {
+    display: grid;
+  }
+
+  :root[data-theme="dark"] .mobile-fab {
+    color: #0b1629;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .mobile-fab {
+      color: #0b1629;
+    }
+  }
+
+  /* Scrollable category filter pills on a single line */
+  .category-bar {
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+    margin-bottom: 14px;
+  }
+
+  .category-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .cat-pill {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  /* Single-column quick-add form on mobile */
   .input-row,
   .input-row-2,
   .input-row-4 {
     grid-template-columns: 1fr;
   }
 
-  /* Mobile Bottom Sheet for Details Drawer */
+  .custom-tag-row {
+    max-width: 100%;
+  }
+
+  .header-progress-meta {
+    display: none;
+  }
+
+  .kbd-hint {
+    display: none;
+  }
+
+  /* Full-width mobile task card with clean padding */
+  .main {
+    overflow-y: auto;
+  }
+
+  .workspace-card {
+    flex: none;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+    border-radius: var(--radius);
+    padding: 20px 16px;
+    margin: 0;
+    width: 100%;
+  }
+
+  /* Always-visible essential actions on touch (no hover state) + 44px tap targets */
+  .task-check-wrap {
+    width: 44px;
+    height: 44px;
+    margin-top: 0;
+  }
+
+  .task-check-circle {
+    width: 26px;
+    height: 26px;
+  }
+
+  .drag-handle {
+    width: 44px;
+    height: 44px;
+  }
+
+  .action-icon-btn,
+  .star-btn {
+    width: 44px;
+    height: 44px;
+    font-size: 16px;
+  }
+
+  .task-actions,
+  .star-btn,
+  .drag-handle {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Mobile bottom sheet for task details */
   .app-drawer {
     inset: auto 0 0 0;
     width: 100vw;
     height: auto;
-    max-height: 90dvh;
+    max-height: 85dvh;
   }
 
   @media (prefers-reduced-motion: no-preference) {
     .app-drawer {
       transform: translateY(100%);
     }
+
     :is(.app-drawer[open]):where(:not([data-closing])) {
       transform: translateY(0);
       @starting-style {
@@ -2529,32 +2688,21 @@ dialog:modal {
   }
 
   .drawer-surface {
-    max-height: 90dvh;
+    max-height: 85dvh;
     border-left: 0;
     border-top: 1px solid var(--border);
     border-radius: 20px 20px 0 0;
+    padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
   }
 
   .drawer-grabber {
     display: block;
   }
 
-  .task-check-wrap {
-    width: 38px;
-    height: 38px;
-  }
-
-  .drag-handle,
-  .task-actions,
-  .star-btn {
-    opacity: 1;
-    transform: none;
-  }
-
   .toast-region {
     left: 16px;
-    right: 16px;
-    bottom: 16px;
-    max-width: none;
+    bottom: 24px;
+    right: auto;
+    max-width: min(280px, calc(100vw - 32px));
   }
 }

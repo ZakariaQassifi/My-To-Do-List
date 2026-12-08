@@ -29,6 +29,15 @@
   let pendingCompletionRenderTimer = null;
 
   const els = {
+    sidebarToggleBtn: document.getElementById('sidebar-toggle-btn'),
+    sidebarEl: document.getElementById('sidebar'),
+    sidebarBackdrop: document.getElementById('sidebar-backdrop'),
+    sidebarMobileClose: document.getElementById('sidebar-mobile-close'),
+    mobileFab: document.getElementById('mobile-fab'),
+    mobileSearchBtn: document.getElementById('mobile-search-btn'),
+    mobileSearchBar: document.getElementById('mobile-search-bar'),
+    mobileSearchInput: document.getElementById('mobile-search-input'),
+    mobileSearchClose: document.getElementById('mobile-search-close'),
     searchInput: document.getElementById('search-input'),
     viewTitle: document.getElementById('view-title'),
     stats: document.getElementById('stats'),
@@ -97,6 +106,61 @@
     importJsonBtn: document.getElementById('import-json-btn'),
     importJsonInput: document.getElementById('import-json-input')
   };
+
+  /* Sidebar / off-canvas drawer / mobile search state */
+  let sidebarCollapsed = false;
+  let mobileDrawerOpen = false;
+  let mobileSearchOpen = false;
+
+  function isMobileWidth() {
+    return window.matchMedia('(max-width: 767px)').matches;
+  }
+
+  function syncSidebarToggle() {
+    if (!els.sidebarToggleBtn) return;
+    const expanded = !sidebarCollapsed || mobileDrawerOpen;
+    els.sidebarToggleBtn.setAttribute('aria-expanded', String(expanded));
+
+    const icon = els.sidebarToggleBtn.querySelector('.fa-bars, .fa-xmark');
+    if (icon) {
+      icon.className = mobileDrawerOpen ? 'fa-solid fa-xmark' : 'fa-solid fa-bars';
+    }
+  }
+
+  function setSidebarCollapsed(collapsed) {
+    sidebarCollapsed = Boolean(collapsed);
+    if (isMobileWidth()) {
+      sidebarCollapsed = false;
+    }
+    els.sidebarEl.classList.toggle('is-collapsed', sidebarCollapsed);
+    syncSidebarToggle();
+  }
+
+  function setMobileDrawer(open) {
+    const want = Boolean(open) && isMobileWidth();
+    if (want === mobileDrawerOpen) return;
+    mobileDrawerOpen = want;
+
+    els.sidebarEl.classList.toggle('is-open', mobileDrawerOpen);
+    els.sidebarBackdrop.classList.toggle('is-open', mobileDrawerOpen);
+    setMobileSearch(false);
+    syncSidebarToggle();
+    document.body.classList.toggle('is-drawer-locked', mobileDrawerOpen);
+  }
+
+  function setMobileSearch(open) {
+    const want = Boolean(open);
+    if (want === mobileSearchOpen) return;
+    mobileSearchOpen = want;
+
+    els.mobileSearchBar.toggleAttribute('hidden', !want);
+    els.mobileSearchBtn.setAttribute('aria-expanded', String(want));
+
+    if (want) {
+      els.mobileSearchInput.value = els.searchInput.value;
+      els.mobileSearchInput.focus();
+    }
+  }
 
   /* ========================================================================
      Top-Layer Animated Dialog / Drawer Helpers
@@ -309,6 +373,7 @@
 
   function setFilter(filterType) {
     if (!VIEW_TITLES[filterType]) return;
+    setMobileDrawer(false);
     currentFilter = filterType;
 
     document.querySelectorAll('.nav-item').forEach((item) => {
@@ -1030,6 +1095,31 @@
       btn.addEventListener('click', () => setFilter(btn.dataset.filter));
     });
 
+    // Sidebar toggle: collapsible menu on desktop, off-canvas drawer on mobile
+    els.sidebarToggleBtn.addEventListener('click', () => {
+      if (isMobileWidth()) {
+        setMobileDrawer(!mobileDrawerOpen);
+      } else {
+        setSidebarCollapsed(!sidebarCollapsed);
+      }
+    });
+
+    els.sidebarMobileClose.addEventListener('click', () => setMobileDrawer(false));
+    els.sidebarBackdrop.addEventListener('click', () => setMobileDrawer(false));
+
+    // Mobile FAB -> quick add
+    if (els.mobileFab) {
+      els.mobileFab.addEventListener('click', showInput);
+    }
+
+    // Mobile search bar
+    els.mobileSearchBtn.addEventListener('click', () => setMobileSearch(!mobileSearchOpen));
+    els.mobileSearchClose.addEventListener('click', () => setMobileSearch(false));
+    els.mobileSearchInput.addEventListener('input', (e) => {
+      els.searchInput.value = els.mobileSearchInput.value;
+      renderApp();
+    });
+
     // Live search
     els.searchInput.addEventListener('input', () => renderApp());
 
@@ -1246,6 +1336,14 @@
 
       const openDialog = document.querySelector('dialog[open]');
       if (e.key === 'Escape') {
+        if (mobileDrawerOpen) {
+          setMobileDrawer(false);
+          return;
+        }
+        if (mobileSearchOpen) {
+          setMobileSearch(false);
+          return;
+        }
         if (!openDialog && els.inputArea.style.display === 'block') {
           hideInput();
         } else if (!openDialog && document.activeElement === els.searchInput) {
@@ -1312,6 +1410,17 @@
       () => ({ tasks, remindersEnabled }),
       () => storage.saveTasks(tasks)
     );
+
+    syncSidebarToggle();
+
+    window.addEventListener('resize', () => {
+      if (isMobileWidth()) {
+        setMobileDrawer(false);
+        setSidebarCollapsed(false);
+      } else {
+        setMobileDrawer(false);
+      }
+    });
 
     registerServiceWorker();
   }
