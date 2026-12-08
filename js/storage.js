@@ -8,6 +8,7 @@
   const STORAGE_KEYS = {
     tasks: 'tasks',
     darkMode: 'darkMode',
+    theme: 'theme',
     remindersEnabled: 'remindersEnabled',
     customTags: 'customTags'
   };
@@ -73,6 +74,7 @@
       dueDate,
       priority,
       done: Boolean(raw.done),
+      starred: Boolean(raw.starred),
       tags: normalizeTags(raw.tags, raw.category),
       note: typeof raw.note === 'string' ? raw.note : '',
       subtasks: normalizeSubtasks(raw.subtasks),
@@ -124,10 +126,46 @@
   }
 
   function loadSettings(storage = root.localStorage) {
+    let theme = null;
+    try {
+      const storedTheme = storage.getItem(STORAGE_KEYS.theme);
+      if (storedTheme === 'light' || storedTheme === 'dark') {
+        theme = storedTheme;
+      } else {
+        const legacyDark = storage.getItem(STORAGE_KEYS.darkMode);
+        if (legacyDark === 'true') theme = 'dark';
+        else if (legacyDark === 'false') theme = 'light';
+      }
+    } catch {
+      theme = null;
+    }
+
+    let remindersEnabled = false;
+    try {
+      remindersEnabled = storage.getItem(STORAGE_KEYS.remindersEnabled) === 'true';
+    } catch {
+      remindersEnabled = false;
+    }
+
     return {
-      darkMode: storage.getItem(STORAGE_KEYS.darkMode) === 'true',
-      remindersEnabled: storage.getItem(STORAGE_KEYS.remindersEnabled) === 'true'
+      theme,
+      darkMode: theme === 'dark',
+      remindersEnabled
     };
+  }
+
+  function saveTheme(theme, storage = root.localStorage) {
+    try {
+      if (theme === 'light' || theme === 'dark') {
+        storage.setItem(STORAGE_KEYS.theme, theme);
+        storage.setItem(STORAGE_KEYS.darkMode, String(theme === 'dark'));
+      } else {
+        storage.removeItem(STORAGE_KEYS.theme);
+        storage.removeItem(STORAGE_KEYS.darkMode);
+      }
+    } catch {
+      // Ignore storage errors
+    }
   }
 
   function saveSetting(key, value, storage = root.localStorage) {
@@ -202,6 +240,7 @@
     saveCustomTags,
     loadSettings,
     saveSetting,
+    saveTheme,
     buildExportPayload,
     parseImportPayload
   };

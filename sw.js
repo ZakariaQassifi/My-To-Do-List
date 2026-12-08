@@ -1,4 +1,4 @@
-const CACHE_NAME = 'my-todo-list-v2';
+const CACHE_NAME = 'my-todo-list-v3';
 
 const APP_SHELL = [
   './',

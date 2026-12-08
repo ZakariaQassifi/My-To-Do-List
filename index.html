@@ -3,14 +3,39 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#3b6fe0" />
-  <meta name="description" content="Clean, offline-first client-side task manager with due dates, categories, subtasks, recurring tasks, and reminders." />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    (function () {
+      try {
+        var stored = localStorage.getItem('theme');
+        if (stored !== 'light' && stored !== 'dark') {
+          var legacy = localStorage.getItem('darkMode');
+          if (legacy === 'true') stored = 'dark';
+          else if (legacy === 'false') stored = 'light';
+        }
+        var meta = document.querySelector('meta[name="color-scheme"]');
+        if (stored === 'light' || stored === 'dark') {
+          if (meta) meta.content = stored;
+          document.documentElement.dataset.theme = stored;
+        } else {
+          if (meta) meta.content = 'light dark';
+          delete document.documentElement.dataset.theme;
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <meta name="theme-color" content="#f0f4f9" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)" />
+  <meta name="description" content="Clean, offline-first client-side task manager inspired by Google Tasks with due dates, categories, subtasks, recurring tasks, and reminders." />
   <title>My To Do List</title>
 
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
 
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
   <link rel="stylesheet" href="./style.css" />
 </head>
@@ -18,8 +43,15 @@
 
 <header class="topbar">
   <div class="brand">
-    <span class="brand-mark"><i class="fa-solid fa-square-check" aria-hidden="true"></i></span>
-    <h1>My To Do List</h1>
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 12.5L9.5 17L19 7.5" />
+      </svg>
+    </span>
+    <div class="brand-text">
+      <h1>Tasks</h1>
+      <span class="brand-subtitle">My To Do List</span>
+    </div>
   </div>
 
   <div class="topbar-actions">
@@ -43,202 +75,278 @@
     </button>
 
     <button
-      class="icon-btn"
+      class="icon-btn theme-toggle-btn"
       id="theme-toggle-btn"
       type="button"
-      title="Toggle theme"
-      aria-label="Toggle theme">
-      <i class="fa-solid fa-moon" aria-hidden="true"></i>
+      title="Switch theme"
+      aria-label="Toggle color theme">
+      <span class="theme-icon theme-icon-sun" aria-hidden="true"><i class="fa-solid fa-sun"></i></span>
+      <span class="theme-icon theme-icon-moon" aria-hidden="true"><i class="fa-solid fa-moon"></i></span>
     </button>
 
     <button
-      class="icon-btn"
+      class="btn btn-primary btn-topbar-add"
       id="topbar-add-btn"
       type="button"
       title="Add task (N)"
       aria-label="Add task">
       <i class="fa-solid fa-plus" aria-hidden="true"></i>
+      <span>New task</span>
     </button>
   </div>
 </header>
 
-<div class="layout">
+<div class="app-shell">
+  <div class="layout">
 
-  <aside class="sidebar">
-
-    <div class="search-wrapper">
-      <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-      <input
-        type="search"
-        id="search-input"
-        placeholder="Search tasks, notes, tags... (/)"
-        aria-label="Search tasks, notes, or tags" />
-    </div>
-
-    <nav class="nav" aria-label="Task views">
-      <button class="nav-item active" id="filter-all" data-filter="all" type="button">
-        <span class="nav-left">
-          <i class="fa-solid fa-inbox icon-inbox" aria-hidden="true"></i>
-          <span>Inbox</span>
-        </span>
-        <span class="task-count" id="count-all">0</span>
-      </button>
-
-      <button class="nav-item" id="filter-active" data-filter="active" type="button">
-        <span class="nav-left">
-          <i class="fa-regular fa-circle-dot icon-active" aria-hidden="true"></i>
-          <span>Not Done</span>
-        </span>
-        <span class="task-count" id="count-active">0</span>
-      </button>
-
-      <button class="nav-item" id="filter-done" data-filter="done" type="button">
-        <span class="nav-left">
-          <i class="fa-solid fa-check-double icon-done" aria-hidden="true"></i>
-          <span>Done</span>
-        </span>
-        <span class="task-count" id="count-done">0</span>
-      </button>
-
-      <div class="nav-section-label">Schedule</div>
-
-      <button class="nav-item" id="filter-today" data-filter="today" type="button">
-        <span class="nav-left">
-          <i class="fa-regular fa-calendar-check icon-today" aria-hidden="true"></i>
-          <span>Today</span>
-        </span>
-        <span class="task-count" id="count-today">0</span>
-      </button>
-
-      <button class="nav-item" id="filter-upcoming" data-filter="upcoming" type="button">
-        <span class="nav-left">
-          <i class="fa-regular fa-calendar-days icon-upcoming" aria-hidden="true"></i>
-          <span>Upcoming</span>
-        </span>
-        <span class="task-count" id="count-upcoming">0</span>
-      </button>
-
-      <button class="nav-item" id="filter-overdue" data-filter="overdue" type="button">
-        <span class="nav-left">
-          <i class="fa-solid fa-circle-exclamation icon-overdue" aria-hidden="true"></i>
-          <span>Overdue</span>
-        </span>
-        <span class="task-count" id="count-overdue">0</span>
-      </button>
-    </nav>
-
-    <footer class="sidebar-footer">
-      <p>Powered by Zakaria Qassifi</p>
-      <a href="https://github.com/ZakariaQassifi" target="_blank" rel="noopener" class="github-btn">
-        <i class="fa-brands fa-github" aria-hidden="true"></i> <span>GitHub</span>
-      </a>
-    </footer>
-  </aside>
-
-  <main class="main">
-
-    <div class="header-row">
-      <h2 id="view-title">Inbox</h2>
-      <span class="stats" id="stats">0 Tasks</span>
-    </div>
-
-    <div class="category-bar" id="category-filter-bar" role="toolbar" aria-label="Filter by category"></div>
-
-    <ul id="task-list" class="task-list"></ul>
-
-    <button class="add-task-trigger" id="add-trigger" type="button">
-      <i class="fa-solid fa-plus" aria-hidden="true"></i>
-      <span>Add task</span>
-      <kbd class="kbd-hint">N</kbd>
-    </button>
-
-    <section class="input-area" id="input-area" aria-label="New task">
-      <input type="text" id="task-input" placeholder="What needs to be done?" aria-label="Task name" />
-
-      <div class="input-row input-row-4">
-        <div class="field-group">
-          <label class="field-label" for="task-due-date">Due date</label>
-          <input type="date" id="task-due-date" aria-label="Due date" />
-        </div>
-
-        <div class="field-group">
-          <label class="field-label" for="task-due-time">Time (optional)</label>
-          <input type="time" id="task-due-time" aria-label="Due time" />
-        </div>
-
-        <div class="field-group">
-          <label class="field-label" for="task-priority">Priority</label>
-          <select id="task-priority" aria-label="Priority">
-            <option value="low">Low priority</option>
-            <option value="medium">Medium priority</option>
-            <option value="high">High priority</option>
-          </select>
-        </div>
-
-        <div class="field-group">
-          <label class="field-label" for="task-recurrence">Repeat</label>
-          <select id="task-recurrence" aria-label="Recurrence">
-            <option value="none">Does not repeat</option>
-            <option value="daily">Daily</option>
-            <option value="weekly">Weekly</option>
-            <option value="monthly">Monthly</option>
-          </select>
-        </div>
+    <aside class="sidebar" aria-label="Task navigation">
+      <div class="search-wrapper">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <input
+          type="search"
+          id="search-input"
+          placeholder="Search tasks, notes, tags... (/)"
+          aria-label="Search tasks, notes, or tags" />
       </div>
 
-      <div class="tag-picker">
-        <span class="field-label">Tags</span>
-        <div class="tag-chips" id="new-tag-chips"></div>
-        <div class="custom-tag-row">
-          <input
-            type="text"
-            id="new-custom-tag"
-            placeholder="Add custom tag..."
-            maxlength="24"
-            aria-label="Add custom tag" />
-          <button type="button" class="btn btn-ghost btn-sm" id="add-new-tag-btn">Add tag</button>
-        </div>
-      </div>
+      <nav class="nav" aria-label="Task views">
+        <button class="nav-item active" id="filter-all" data-filter="all" type="button">
+          <span class="nav-left">
+            <i class="fa-solid fa-inbox icon-inbox" aria-hidden="true"></i>
+            <span>Inbox</span>
+          </span>
+          <span class="task-count" id="count-all">0</span>
+        </button>
 
-      <div class="field-group note-field-group">
-        <label class="field-label" for="task-note-input">Note (optional)</label>
-        <textarea
-          id="task-note-input"
-          rows="2"
-          placeholder="Add details, links, or markdown notes..."></textarea>
-      </div>
+        <button class="nav-item" id="filter-starred" data-filter="starred" type="button">
+          <span class="nav-left">
+            <i class="fa-regular fa-star icon-starred" aria-hidden="true"></i>
+            <span>Starred</span>
+          </span>
+          <span class="task-count" id="count-starred">0</span>
+        </button>
 
-      <div class="form-actions">
-        <button class="btn btn-ghost" id="cancel-add-btn" type="button">Cancel</button>
-        <button class="btn btn-primary" id="confirm-add-btn" type="button">Add task</button>
-      </div>
-    </section>
+        <button class="nav-item" id="filter-active" data-filter="active" type="button">
+          <span class="nav-left">
+            <i class="fa-regular fa-circle-dot icon-active" aria-hidden="true"></i>
+            <span>Active</span>
+          </span>
+          <span class="task-count" id="count-active">0</span>
+        </button>
 
-    <div class="empty-state" id="empty-state">
-      <i class="fa-regular fa-note-sticky" aria-hidden="true"></i>
-      <p>All caught up. No tasks found.</p>
-    </div>
+        <button class="nav-item" id="filter-done" data-filter="done" type="button">
+          <span class="nav-left">
+            <i class="fa-solid fa-check-double icon-done" aria-hidden="true"></i>
+            <span>Done</span>
+          </span>
+          <span class="task-count" id="count-done">0</span>
+        </button>
 
-  </main>
+        <div class="nav-section-label">Schedule</div>
+
+        <button class="nav-item" id="filter-today" data-filter="today" type="button">
+          <span class="nav-left">
+            <i class="fa-regular fa-calendar-check icon-today" aria-hidden="true"></i>
+            <span>Today</span>
+          </span>
+          <span class="task-count" id="count-today">0</span>
+        </button>
+
+        <button class="nav-item" id="filter-upcoming" data-filter="upcoming" type="button">
+          <span class="nav-left">
+            <i class="fa-regular fa-calendar-days icon-upcoming" aria-hidden="true"></i>
+            <span>Upcoming</span>
+          </span>
+          <span class="task-count" id="count-upcoming">0</span>
+        </button>
+
+        <button class="nav-item" id="filter-overdue" data-filter="overdue" type="button">
+          <span class="nav-left">
+            <i class="fa-solid fa-circle-exclamation icon-overdue" aria-hidden="true"></i>
+            <span>Overdue</span>
+          </span>
+          <span class="task-count" id="count-overdue">0</span>
+        </button>
+      </nav>
+
+      <footer class="sidebar-footer">
+        <p>Powered by Zakaria Qassifi</p>
+        <a href="https://github.com/ZakariaQassifi" target="_blank" rel="noopener" class="github-btn">
+          <i class="fa-brands fa-github" aria-hidden="true"></i> <span>GitHub</span>
+        </a>
+      </footer>
+    </aside>
+
+    <main class="main">
+      <section class="workspace-card" aria-label="Task list workspace">
+
+        <header class="card-header">
+          <div class="header-row">
+            <div class="header-title-group">
+              <h2 id="view-title">Inbox</h2>
+              <span class="stats" id="stats">0 Tasks</span>
+            </div>
+
+            <div class="header-progress" id="header-progress" title="Task completion progress">
+              <div class="header-progress-meta">
+                <span class="header-progress-label" id="header-progress-label">Overall</span>
+                <span class="header-progress-fraction" id="header-progress-fraction">0/0 done</span>
+              </div>
+              <div class="progress-ring-wrapper">
+                <progress
+                  id="header-progress-ring"
+                  class="progress-ring"
+                  value="0"
+                  max="100"
+                  aria-label="Task completion percentage"
+                  aria-valuetext="0% completed"></progress>
+                <span class="progress-ring-content" id="header-progress-pct" aria-hidden="true">0%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="header-linear-track" aria-hidden="true">
+            <div class="header-linear-fill" id="header-linear-fill"></div>
+          </div>
+        </header>
+
+        <div class="category-bar" id="category-filter-bar" role="toolbar" aria-label="Filter by category"></div>
+
+        <button class="add-task-trigger" id="add-trigger" type="button">
+          <span class="add-trigger-icon" aria-hidden="true">
+            <i class="fa-solid fa-plus"></i>
+          </span>
+          <span class="add-trigger-text">Add a task</span>
+          <kbd class="kbd-hint">N</kbd>
+        </button>
+
+        <section class="input-area" id="input-area" aria-label="New task">
+          <input type="text" id="task-input" placeholder="What needs to be done?" aria-label="Task name" />
+
+          <div class="input-row input-row-4">
+            <div class="field-group">
+              <label class="field-label" for="task-due-date">Due date</label>
+              <input type="date" id="task-due-date" aria-label="Due date" />
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="task-due-time">Time (optional)</label>
+              <input type="time" id="task-due-time" aria-label="Due time" />
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="task-priority">Priority</label>
+              <select id="task-priority" aria-label="Priority">
+                <option value="low">Low priority</option>
+                <option value="medium">Medium priority</option>
+                <option value="high">High priority</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="task-recurrence">Repeat</label>
+              <select id="task-recurrence" aria-label="Recurrence">
+                <option value="none">Does not repeat</option>
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+                <option value="monthly">Monthly</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="tag-picker">
+            <span class="field-label">Tags</span>
+            <div class="tag-chips" id="new-tag-chips"></div>
+            <div class="custom-tag-row">
+              <input
+                type="text"
+                id="new-custom-tag"
+                placeholder="Add custom tag..."
+                maxlength="24"
+                aria-label="Add custom tag" />
+              <button type="button" class="btn btn-ghost btn-sm" id="add-new-tag-btn">Add tag</button>
+            </div>
+          </div>
+
+          <div class="field-group note-field-group">
+            <label class="field-label" for="task-note-input">Note (optional)</label>
+            <textarea
+              id="task-note-input"
+              rows="2"
+              placeholder="Add details, links, or markdown notes..."></textarea>
+          </div>
+
+          <div class="form-actions">
+            <button class="btn btn-ghost" id="cancel-add-btn" type="button">Cancel</button>
+            <button class="btn btn-primary" id="confirm-add-btn" type="button">Add task</button>
+          </div>
+        </section>
+
+        <ul id="task-list" class="task-list" aria-label="Tasks"></ul>
+
+        <details id="completed-section" class="completed-section" hidden>
+          <summary class="completed-summary">
+            <span class="completed-summary-left">
+              <i class="fa-solid fa-chevron-right completed-chevron" aria-hidden="true"></i>
+              <span>Completed</span>
+              <span class="completed-count-badge" id="completed-count">0</span>
+            </span>
+          </summary>
+          <ul id="completed-list" class="task-list task-list-completed" aria-label="Completed tasks"></ul>
+        </details>
+
+        <div class="empty-state" id="empty-state"></div>
+
+      </section>
+    </main>
+
+  </div>
 </div>
 
-<!-- Task Details & Edit Modal -->
-<dialog id="task-modal" class="app-dialog" closedby="any" aria-labelledby="modal-task-title">
-  <div class="dialog-surface">
-    <div class="dialog-header">
-      <h1 id="modal-task-title" class="dialog-title">Task Details</h1>
-      <button type="button" class="icon-btn" id="modal-close-btn" aria-label="Close details">
-        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-      </button>
-    </div>
+<!-- Task Details Slide-Over Drawer (Desktop) / Bottom Sheet (Mobile) -->
+<dialog id="task-modal" class="app-drawer" aria-labelledby="modal-task-title">
+  <div class="drawer-surface">
+    <div class="drawer-grabber" aria-hidden="true"></div>
 
-    <div class="dialog-body">
-      <div class="field-group">
-        <label class="field-label" for="edit-task-text">Title</label>
-        <input type="text" id="edit-task-text" class="text-input" autofocus />
+    <div class="drawer-header">
+      <div class="drawer-header-left">
+        <button
+          type="button"
+          class="btn btn-tonal btn-sm drawer-complete-btn"
+          id="drawer-complete-btn"
+          aria-pressed="false">
+          <i class="fa-regular fa-circle-check" aria-hidden="true"></i>
+          <span>Mark complete</span>
+        </button>
+        <h2 id="modal-task-title" class="sr-only">Task Details</h2>
       </div>
 
-      <div class="input-row input-row-4">
+      <div class="drawer-header-actions">
+        <button
+          type="button"
+          class="icon-btn star-btn drawer-star-btn"
+          id="drawer-star-btn"
+          aria-pressed="false"
+          title="Star task"
+          aria-label="Star task">
+          <svg class="star-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2.75l2.84 5.76 6.36.92-4.6 4.49 1.09 6.33L12 17.26l-5.69 2.99 1.09-6.33-4.6-4.49 6.36-.92L12 2.75z" />
+          </svg>
+        </button>
+        <button type="button" class="icon-btn" id="modal-close-btn" aria-label="Close details" autofocus>
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="drawer-body">
+      <div class="field-group">
+        <label class="sr-only" for="edit-task-text">Task title</label>
+        <input type="text" id="edit-task-text" class="drawer-title-input" placeholder="Task title" />
+        <span class="drawer-created-meta" id="drawer-created-meta"></span>
+      </div>
+
+      <div class="input-row input-row-2">
         <div class="field-group">
           <label class="field-label" for="edit-task-date">Due date</label>
           <input type="date" id="edit-task-date" />
@@ -294,7 +402,7 @@
         <textarea
           id="edit-task-note"
           rows="4"
-          placeholder="Write notes, checklists, or links (supports **bold**, *italic*, `code`, - bullets)..."></textarea>
+          placeholder="Add details, checklists, or links (supports **bold**, *italic*, `code`, - bullets)..."></textarea>
         <div id="edit-note-preview" class="note-preview" hidden></div>
       </div>
 
@@ -318,7 +426,7 @@
       </div>
     </div>
 
-    <div class="dialog-footer dialog-footer-split">
+    <div class="drawer-footer">
       <button type="button" class="btn btn-danger-ghost" id="modal-delete-btn">
         <i class="fa-solid fa-trash-can" aria-hidden="true"></i> Delete
       </button>
@@ -331,16 +439,32 @@
 </dialog>
 
 <!-- Settings, Backup & Shortcuts Modal -->
-<dialog id="settings-dialog" class="app-dialog app-dialog-sm" closedby="any" aria-labelledby="settings-title">
+<dialog id="settings-dialog" class="app-dialog app-dialog-sm" aria-labelledby="settings-title">
   <div class="dialog-surface">
     <div class="dialog-header">
-      <h1 id="settings-title" class="dialog-title">Settings &amp; Data</h1>
+      <h2 id="settings-title" class="dialog-title">Settings &amp; Data</h2>
       <button type="button" class="icon-btn" id="settings-close-btn" aria-label="Close settings">
         <i class="fa-solid fa-xmark" aria-hidden="true"></i>
       </button>
     </div>
 
     <div class="dialog-body">
+      <section class="settings-card">
+        <div class="settings-row">
+          <div>
+            <h3>Appearance</h3>
+            <p class="settings-desc" id="theme-status-text">
+              Following system preference, or pin Light / Dark theme.
+            </p>
+          </div>
+          <div class="segmented-control theme-segmented" role="group" aria-label="Color theme">
+            <button type="button" class="seg-btn" data-theme-choice="system">Auto</button>
+            <button type="button" class="seg-btn" data-theme-choice="light">Light</button>
+            <button type="button" class="seg-btn" data-theme-choice="dark">Dark</button>
+          </div>
+        </div>
+      </section>
+
       <section class="settings-card">
         <div class="settings-row">
           <div>
@@ -382,7 +506,7 @@
         <ul class="shortcuts-list">
           <li><span>New task</span><kbd>N</kbd></li>
           <li><span>Focus search</span><kbd>/</kbd></li>
-          <li><span>Close panel / modal</span><kbd>Esc</kbd></li>
+          <li><span>Close drawer / modal</span><kbd>Esc</kbd></li>
         </ul>
       </section>
     </div>

@@ -3,41 +3,107 @@
 
   const REMINDER_WINDOW_MS = 60 * 60 * 1000; // Notify within 1 hour of due time (or newly overdue)
   const CHECK_INTERVAL_MS = 60 * 1000;
+  const DEFAULT_TOAST_DURATION_MS = 5000;
 
-  function showToast(message) {
+  function showToast(message, options = {}) {
     const region = document.getElementById('toast-region');
-    if (!region || !message) return;
+    if (!region || !message) return null;
+
+    const {
+      actionLabel = '',
+      onAction = null,
+      duration = DEFAULT_TOAST_DURATION_MS
+    } = options;
+
+    // Keep snackbar region clean (Material style: at most 1 active undo snackbar)
+    region.querySelectorAll('.toast').forEach((existing) => {
+      existing.dataset.dismissed = 'true';
+      existing.remove();
+    });
 
     const toast = document.createElement('div');
     toast.className = 'toast';
+    toast.style.setProperty('--toast-duration', `${duration}ms`);
 
-    const span = document.createElement('span');
-    span.textContent = message;
+    const msgEl = document.createElement('span');
+    msgEl.className = 'toast-message';
+    msgEl.textContent = message;
+
+    const actionsWrap = document.createElement('div');
+    actionsWrap.className = 'toast-actions';
+
+    let timerId = null;
+    let remainingMs = duration;
+    let lastStart = Date.now();
+    let closed = false;
+
+    const removeToast = () => {
+      if (closed) return;
+      closed = true;
+      if (timerId) clearTimeout(timerId);
+      toast.classList.add('is-leaving');
+      const finish = () => toast.remove();
+      const anims = typeof toast.getAnimations === 'function' ? toast.getAnimations() : [];
+      if (anims.length > 0) {
+        Promise.allSettled(anims.map((a) => a.finished)).then(finish);
+      } else {
+        setTimeout(finish, 180);
+      }
+    };
+
+    const startTimer = () => {
+      if (closed || remainingMs <= 0) return;
+      lastStart = Date.now();
+      toast.classList.remove('is-paused');
+      timerId = setTimeout(removeToast, remainingMs);
+    };
+
+    const pauseTimer = () => {
+      if (closed || !timerId) return;
+      clearTimeout(timerId);
+      timerId = null;
+      remainingMs = Math.max(400, remainingMs - (Date.now() - lastStart));
+      toast.classList.add('is-paused');
+    };
+
+    if (actionLabel && typeof onAction === 'function') {
+      const actionBtn = document.createElement('button');
+      actionBtn.type = 'button';
+      actionBtn.className = 'toast-action-btn';
+      actionBtn.textContent = actionLabel;
+      actionBtn.addEventListener('click', () => {
+        if (closed) return;
+        actionBtn.disabled = true;
+        onAction();
+        removeToast();
+      });
+      actionsWrap.appendChild(actionBtn);
+    }
 
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'toast-close';
     closeBtn.setAttribute('aria-label', 'Dismiss notification');
     closeBtn.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
-
-    let timerId = null;
-    const removeToast = () => {
-      if (timerId) clearTimeout(timerId);
-      toast.remove();
-    };
-
     closeBtn.addEventListener('click', removeToast);
-    toast.addEventListener('mouseenter', () => {
-      if (timerId) clearTimeout(timerId);
-    });
-    toast.addEventListener('mouseleave', () => {
-      timerId = setTimeout(removeToast, 3500);
+    actionsWrap.appendChild(closeBtn);
+
+    const progressEl = document.createElement('div');
+    progressEl.className = 'toast-timer-bar';
+    progressEl.setAttribute('aria-hidden', 'true');
+
+    toast.addEventListener('mouseenter', pauseTimer);
+    toast.addEventListener('mouseleave', startTimer);
+    toast.addEventListener('focusin', pauseTimer);
+    toast.addEventListener('focusout', (e) => {
+      if (!toast.contains(e.relatedTarget)) startTimer();
     });
 
-    toast.append(span, closeBtn);
+    toast.append(msgEl, actionsWrap, progressEl);
     region.appendChild(toast);
 
-    timerId = setTimeout(removeToast, 4000);
+    startTimer();
+    return removeToast;
   }
 
   function getPermissionState() {
